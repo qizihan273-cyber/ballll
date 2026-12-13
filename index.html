@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0A0B10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hoops">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Hoops — 手感记录</title>
+<script>
+(function(){
+  try{
+    if(localStorage.getItem('hoops_theme')==='light') document.documentElement.classList.add('light');
+    var l = localStorage.getItem('hoops_lang') || 'zh';
+    document.documentElement.lang = l==='en' ? 'en' : 'zh-CN';
+  }catch(e){}
+})();
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+:root{
+  --bg:#0A0B10;
+  --surface:#13141B;
+  --surface-2:#1B1D26;
+  --line:rgba(255,255,255,.07);
+  --text:#EDEFF3;
+  --muted:#787F92;
+  --orange:#FF7A3D;
+  --green:#3DDC97;
+  --red:#FF5C6C;
+
+  --nav-bg:rgba(23,25,34,.86);
+  --nav-border:rgba(255,255,255,.08);
+  --nav-shadow:0 14px 44px rgba(0,0,0,.62);
+  --btn-ghost:rgba(255,255,255,.05);
+  --btn-ghost-active:rgba(255,255,255,.09);
+  --minus-bg:rgba(255,255,255,.07);
+  --minus-active:rgba(255,255,255,.16);
+  --seg-bg:rgba(255,255,255,.07);
+  --pad-shine:rgba(255,255,255,.06);
+  --heat-empty:rgba(255,255,255,.045);
+  --chart-dot:#0A0B10;
+  --chart-grid:rgba(255,255,255,.07);
+  --chart-tick:rgba(255,255,255,.24);
+  --chart-axis:rgba(255,255,255,.28);
+}
+
+:root.light{
+  --bg:#F5F5F7;
+  --surface:#FFFFFF;
+  --surface-2:#F1F2F5;
+  --line:rgba(20,22,30,.08);
+  --text:#14161D;
+  --muted:#7A8296;
+
+  --nav-bg:rgba(255,255,255,.88);
+  --nav-border:rgba(20,22,30,.08);
+  --nav-shadow:0 14px 40px rgba(20,22,30,.13);
+  --btn-ghost:rgba(20,22,30,.045);
+  --btn-ghost-active:rgba(20,22,30,.09);
+  --minus-bg:rgba(20,22,30,.06);
+  --minus-active:rgba(20,22,30,.13);
+  --seg-bg:rgba(20,22,30,.06);
+  --pad-shine:rgba(255,255,255,.75);
+  --heat-empty:rgba(20,22,30,.055);
+  --chart-dot:#FFFFFF;
+  --chart-grid:rgba(20,22,30,.08);
+  --chart-tick:rgba(20,22,30,.30);
+  --chart-axis:rgba(20,22,30,.32);
+}
+
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  display:flex;
+  justify-content:center;
+  min-height:100dvh;
+  transition:background .32s ease, color .32s ease;
+}
+
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(700px 460px at 50% -12%, rgba(255,122,61,.16), transparent 68%),
+    radial-gradient(560px 420px at 108% 96%, rgba(61,220,151,.07), transparent 70%),
+    radial-gradient(420px 320px at -10% 60%, rgba(255,92,108,.05), transparent 70%);
+  pointer-events:none;z-index:0;
+  transition:opacity .32s;
+}
+:root.light body::before{
+  background:
+    radial-gradient(700px 460px at 50% -12%, rgba(255,122,61,.13), transparent 68%),
+    radial-gradient(560px 420px at 108% 96%, rgba(61,220,151,.09), transparent 70%);
+}
+
+.app{
+  width:100%;
+  max-width:460px;
+  position:relative;
+  z-index:1;
+  padding:0 18px calc(112px + env(safe-area-inset-bottom));
+}
+
+/* ---------- 右上工具 ---------- */
+.tools-wrap{
+  position:fixed;
+  top:0;left:50%;
+  transform:translateX(-50%);
+  width:100%;max-width:460px;
+  padding:calc(11px + env(safe-area-inset-top)) 18px 0;
+  display:flex;justify-content:flex-end;gap:7px;
+  z-index:70;
+  pointer-events:none;
+}
+.tool{
+  pointer-events:auto;
+  width:36px;height:36px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--btn-ghost);
+  color:var(--muted);
+  font-family:inherit;
+  font-size:12px;font-weight:750;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:transform .16s, background .22s, color .22s;
+  letter-spacing:.02em;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.tool:active{transform:scale(.9);background:var(--btn-ghost-active)}
+.tool.symbol{font-size:15px;line-height:1}
+
+/* ---------- 页头 ---------- */
+.head{margin:calc(58px + env(safe-area-inset-top)) 0 20px}
+.head-sub{
+  font-size:11.5px;color:var(--muted);font-weight:650;
+  letter-spacing:.14em;text-transform:uppercase;
+  margin-bottom:9px;
+  display:flex;align-items:center;gap:8px;
+}
+.head-sub::before{
+  content:'';width:5px;height:5px;border-radius:50%;
+  background:var(--orange);box-shadow:0 0 10px var(--orange);
+  flex-shrink:0;
+}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head h1{font-size:27px;font-weight:750;letter-spacing:-.015em;line-height:1.15}
+.reset{
+  font-family:inherit;
+  background:var(--btn-ghost);
+  border:1px solid var(--line);
+  color:var(--muted);
+  font-size:11.5px;font-weight:650;
+  padding:7px 13px;border-radius:11px;
+  cursor:pointer;transition:.2s;
+  flex-shrink:0;
+  white-space:nowrap;
+}
+.reset:active{transform:scale(.94);background:var(--btn-ghost-active)}
+
+/* ---------- 页面切换 ---------- */
+.page{display:none}
+.page.active{display:block;animation:fadeUp .38s cubic-bezier(.2,.8,.3,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,0)), var(--surface);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:16px;
+  margin-bottom:12px;
+  transition:background .32s, border-color .32s;
+}
+:root.light .card{background:var(--surface)}
+.card-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:13px;
+  gap:10px;
+}
+.card-title{
+  font-size:14px;font-weight:680;
+  display:flex;align-items:center;gap:9px;
+  white-space:nowrap;
+}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.card-rate{
+  font-size:12.5px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+  text-align:right;
+}
+.card-rate b{color:var(--text)}
+
+/* ---------- 计数按钮 ---------- */
+.pads{display:flex;gap:10px}
+
+.pad{
+  flex:1;
+  position:relative;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:17px 10px 15px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  cursor:pointer;
+  user-select:none;
+  transition:transform .11s cubic-bezier(.3,1.4,.5,1), background .22s, border-color .22s;
+  overflow:hidden;
+}
+.pad::after{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%, var(--pad-shine), transparent 65%);
+  opacity:0;transition:opacity .25s;
+  pointer-events:none;
+}
+.pad:active{transform:scale(.955)}
+.pad:active::after{opacity:1}
+
+.pad-made{
+  background:linear-gradient(180deg, rgba(255,122,61,.13), rgba(255,122,61,.035));
+  border-color:rgba(255,122,61,.22);
+}
+.pad-made .pad-label{color:#FF9A62}
+
+.pad-num{
+  font-size:31px;font-weight:750;letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+  line-height:1.05;
+}
+.pad-label{
+  font-size:11.5px;font-weight:620;color:var(--muted);
+  letter-spacing:.1em;
+  text-align:center;
+}
+.pad-num.bump{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+.pad-minus{
+  position:absolute;top:7px;right:7px;
+  width:23px;height:23px;
+  display:none;align-items:center;justify-content:center;
+  background:var(--minus-bg);
+  border:none;border-radius:9px;
+  color:var(--muted);font-size:15px;line-height:1;
+  cursor:pointer;font-family:inherit;
+  transition:.15s;
+  padding-bottom:2px;
+}
+.pad-minus:active{background:var(--minus-active);transform:scale(.9)}
+
+.pad-wide{flex:1;padding:19px 10px 16px}
+.pad-wide .pad-num{color:#FF7C89}
+.pad-wide .pad-label{color:#8E6A72}
+:root.light .pad-wide .pad-num{color:#E4535F}
+:root.light .pad-wide .pad-label{color:#A97C84}
+
+/* ---------- 底部导航 ---------- */
+.nav{
+  position:fixed;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);
+  width:calc(100% - 40px);
+  max-width:420px;
+  background:var(--nav-bg);
+  backdrop-filter:blur(22px) saturate(1.6);
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--nav-border);
+  border-radius:23px;
+  display:flex;gap:5px;padding:6px;
+  z-index:60;
+  box-shadow:var(--nav-shadow);
+  transition:background .32s, border-color .32s, box-shadow .32s;
+}
+.nav-btn{
+  flex:1;
+  padding:12px 0;
+  border:none;background:transparent;
+  border-radius:17px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-family:inherit;
+  font-size:13px;font-weight:680;
+  color:var(--muted);
+  cursor:pointer;
+  transition:.26s cubic-bezier(.2,.8,.3,1);
+  white-space:nowrap;
+}
+.nav-btn svg{width:17px;height:17px;stroke-width:2;flex-shrink:0}
+.nav-btn.active{
+  background:linear-gradient(180deg, rgba(255,122,61,.24), rgba(255,122,61,.09));
+  color:#FFAE7E;
+  box-shadow:inset 0 1px 0 rgba(255,122,61,.22);
+}
+:root.light .nav-btn.active{color:#E86A28}
+.nav-btn:active{transform:scale(.97)}
+
+/* ---------- 统计页 ---------- */
+.hero{
+  background:linear-gradient(160deg, rgba(255,122,61,.14), rgba(255,122,61,.02) 62%), var(--surface);
+  border:1px solid rgba(255,122,61,.16);
+  border-radius:24px;
+  padding:18px 20px 20px;
+  margin-bottom:12px;
+  position:relative;
+  overflow:hidden;
+  transition:background .32s, border-color .32s;
+}
+.hero::before{
+  content:'';
+  position:absolute;top:-70px;right:-50px;
+  width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,122,61,.22), transparent 70%);
+  pointer-events:none;
+}
+.hero-top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin-bottom:12px;flex-wrap:wrap;
+}
+.hero-label{
+  font-size:11.5px;font-weight:650;color:#C08868;
+  letter-spacing:.14em;text-transform:uppercase;
+}
+:root.light .hero-label{color:#B06A38}
+
+.seg{
+  display:flex;gap:3px;
+  background:var(--seg-bg);
+  border-radius:12px;
+  padding:3px;
+  transition:background .3s;
+}
+.seg-btn{
+  font-family:inherit;
+  font-size:10.5px;font-weight:720;
+  padding:6px 10px;
+  border-radius:9px;
+  border:none;background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  transition:background .22s, color .22s, box-shadow .22s;
+  white-space:nowrap;
+  letter-spacing:.02em;
+}
+.seg-btn.active{
+  background:rgba(255,122,61,.24);
+  color:#FFB082;
+  box-shadow:inset 0 1px 0 rgba(255,122,61,.22);
+}
+:root.light .seg-btn.active{color:#D9621F;background:rgba(255,122,61,.22)}
+.seg-btn:active{transform:scale(.96)}
+
+.hero-value{
+  font-size:54px;font-weight:800;letter-spacing:-.045em;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(175deg,#FFFFFF 12%, #FFA167 96%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;
+  display:flex;align-items:baseline;gap:2px;
+}
+:root.light .hero-value{
+  background:linear-gradient(175deg,#1A1C24 12%, #EE6C22 96%);
+  -webkit-background-clip:text;background-clip:text;
+}
+.hero-unit{
+  font-size:22px;font-weight:700;letter-spacing:-.01em;
+  background:linear-gradient(175deg,#FFD9C2, #FF8F4E);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+:root.light .hero-unit{
+  background:linear-gradient(175deg,#8A4A21, #E0641F);
+  -webkit-background-clip:text;background-clip:text;
+}
+.hero-diff{
+  margin-top:11px;
+  font-size:12.5px;font-weight:650;
+  color:var(--muted);
+  display:flex;align-items:center;gap:7px;
+  min-height:18px;
+  flex-wrap:wrap;
+}
+.diff-note{font-size:12px;color:var(--muted);font-weight:600}
+.trend{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:9px;
+  font-size:11.5px;font-weight:720;
+}
+.trend.up{background:rgba(61,220,151,.13);color:var(--green)}
+.trend.down{background:rgba(255,92,108,.13);color:var(--red)}
+.trend.flat{background:var(--btn-ghost);color:var(--muted)}
+:root.light .trend.up{background:rgba(30,180,120,.13);color:#12905F}
+:root.light .trend.down{background:rgba(230,60,80,.11);color:#D63A4C}
+
+/* 图表 */
+.chart-wrap{padding:2px 0 0}
+#chart{width:100%;height:auto;display:block;overflow:visible}
+
+/* 热力图 */
+.heat-wrap{display:flex;gap:8px;margin-top:4px}
+.heat-labels{
+  display:flex;flex-direction:column;gap:5px;
+}
+.heat-labels span{
+  height:22px;line-height:22px;
+  font-size:9.5px;font-weight:600;color:var(--muted);
+  width:13px;text-align:center;
+  opacity:.75;
+}
+.heat-weeks{display:flex;gap:5px;flex:1}
+.heat-week{flex:1;display:flex;flex-direction:column;gap:5px}
+.heat-cell{
+  height:22px;border-radius:5px;
+  transition:transform .16s, background .3s;
+  cursor:default;
+}
+.heat-cell:active{transform:scale(1.12)}
+
+.legend{
+  display:flex;align-items:center;gap:5px;
+  font-size:10px;color:var(--muted);font-weight:600;
+  letter-spacing:.04em;
+  flex-shrink:0;
+}
+.legend i{
+  width:12px;height:12px;border-radius:3.5px;display:block;
+}
+
+/* 数据行 */
+.rows{display:flex;flex-direction:column;gap:1px;margin-top:-2px}
+.row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;
+  border-bottom:1px solid var(--line);
+  font-size:13.5px;
+  gap:10px;
+}
+.row:last-child{border-bottom:none}
+.row span{color:var(--muted);font-weight:600;font-size:13px}
+.row b{
+  font-weight:720;font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;
+  text-align:right;
+}
+.row b.hl{color:#FFAE7E}
+:root.light .row b.hl{color:#E0641F}
+</style>
+</head>
+<body>
+
+<div class="tools-wrap">
+  <button class="tool" id="langBtn">EN</button>
+  <button class="tool symbol" id="themeBtn">☀</button>
+</div>
+
+<div class="app">
+
+  <!-- ======================= 记录页 ======================= -->
+  <section class="page active" id="page-track">
+    <div class="head">
+      <div class="head-sub" id="todayLabel">—</div>
+      <div class="head-row">
+        <h1 id="title-track" data-i18n="trackTitle">今天的手感</h1>
+        <button class="reset" id="resetBtn" data-i18n="reset">重置</button>
+      </div>
+    </div>
+
+    <!-- 投篮 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title"><span class="dot" style="background:var(--orange);box-shadow:0 0 10px rgba(255,122,61,.7)"></span><span data-i18n="shooting">投篮</span></div>
+        <div class="card-rate" id="rate-shots">—</div>
+      </div>
+      <div class="pads">
+        <div class="pad pad-made" data-field="shotsMade" role="button">
+          <span class="pad-num">0</span>
+          <span class="pad-label" data-i18n="made">命中</span>
+          <button class="pad-minus" data-minus="shotsMade">−</button>
+        </div>
+        <div class="pad" data-field="shotsMissed" role="button">
+          <span class="pad-num">0</span>
+          <span class="pad-label" data-i18n="miss">不中</span>
+          <button class="pad-minus" data-minus="shotsMissed">−</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 上篮 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title"><span class="dot" style="background:#8B7BFF;box-shadow:0 0 10px rgba(139,123,255,.7)"></span><span data-i18n="layups">上篮</span></div>
+        <div class="card-rate" id="rate-layups">—</div>
+      </div>
+      <div class="pads">
+        <div class="pad pad-made" data-field="layupsMade" role="button">
+          <span class="pad-num">0</span>
+          <span class="pad-label" data-i18n="made">命中</span>
+          <button class="pad-minus" data-minus="layupsMade">−</button>
+        </div>
+        <div class="pad" data-field="layupsMissed" role="button">
+          <span class="pad-num">0</span>
+          <span class="pad-label" data-i18n="miss">不中</span>
+          <button class="pad-minus" data-minus="layupsMissed">−</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 运球掉球 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title"><span class="dot" style="background:var(--red);box-shadow:0 0 10px rgba(255,92,108,.7)"></span><span data-i18n="dribble">运球掉球</span></div>
+        <div class="card-rate" id="rate-dribble">—</div>
+      </div>
+      <div class="pads">
+        <div class="pad pad-wide" data-field="dribble" role="button">
+          <span class="pad-num">0</span>
+          <span class="pad-label" data-i18n="fumbles">掉球次数</span>
+          <button class="pad-minus" data-minus="dribble">−</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 统计页 ======================= -->
+  <section class="page" id="page-stats">
+    <div class="head">
+      <div class="head-sub" id="weekRange">—</div>
+      <h1 id="title-stats" data-i18n="dashTitle">数据看板</h1>
+    </div>
+
+    <!-- 本周命中率 -->
+    <div class="hero">
+      <div class="hero-top">
+        <div class="hero-label" data-i18n="weekRate">本周命中率</div>
+        <div class="seg" id="segRate">
+          <button class="seg-btn active" data-metric="overall" data-i18n="segOverall">综合</button>
+          <button class="seg-btn" data-metric="shots" data-i18n="segShots">投篮</button>
+          <button class="seg-btn" data-metric="layups" data-i18n="segLayups">上篮</button>
+        </div>
+      </div>
+      <div class="hero-value"><span id="weekPct">—</span><span class="hero-unit" id="weekUnit">%</span></div>
+      <div class="hero-diff" id="weekDiff"></div>
+    </div>
+
+    <!-- 折线图 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title" style="font-size:13.5px" data-i18n="trendTitle">命中率趋势</div>
+        <div class="card-rate" style="font-size:11px" data-i18n="trendSub">周一 → 周日</div>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 320 158"></svg>
+      </div>
+    </div>
+
+    <!-- 热力图 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title" style="font-size:13.5px" data-i18n="heatTitle">命中热力图</div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="heat-wrap">
+        <div class="heat-labels" id="heatLabels">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="heat-weeks" id="heatGrid"></div>
+      </div>
+    </div>
+
+    <!-- 明细 -->
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title" style="font-size:13.5px" data-i18n="detailTitle">本周明细</div>
+      </div>
+      <div class="rows" id="detailRows"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ======================= 导航 ======================= -->
+<nav class="nav">
+  <button class="nav-btn active" data-tab="page-track">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><path d="M5.6 5.6c3.4 3.4 9.4 3.4 12.8 0M5.6 18.4c3.4-3.4 9.4-3.4 12.8 0"/></svg>
+    <span id="navLog" data-i18n="navLog">记录</span>
+  </button>
+  <button class="nav-btn" data-tab="page-stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V10M9 20V4M15 20v-7M21 20V8"/></svg>
+    <span id="navStats" data-i18n="navStats">统计</span>
+  </button>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 常量 & 状态 ================= */
+const KEY = 'hoops_v1';
+const FIELDS = ['shotsMade','shotsMissed','layupsMade','layupsMissed','dribble'];
+
+let lang   = localStorage.getItem('hoops_lang')  || 'zh';
+let theme  = localStorage.getItem('hoops_theme') || 'dark';
+let metric = 'overall';
+
+const T = {
+  zh:{
+    trackTitle:'今天的手感',
+    reset:'重置',
+    shooting:'投篮', layups:'上篮', dribble:'运球掉球',
+    made:'命中', miss:'不中', fumbles:'掉球次数',
+    navLog:'记录', navStats:'统计',
+    dashTitle:'数据看板',
+    weekRate:'本周命中率',
+    segOverall:'综合', segShots:'投篮', segLayups:'上篮',
+    vsLast:'对比上周',
+    firstRecord:'本周首次记录 · 继续保持',
+    startPrompt:'去记录页开始今天的训练吧',
+    trendTitle:'命中率趋势', trendSub:'周一 → 周日',
+    heatTitle:'命中热力图', less:'少', more:'多',
+    detailTitle:'本周明细',
+    totalAtt:'出手总数', totalMade:'命中总数',
+    shotFG:'投篮命中率', layupFG:'上篮命中率',
+    fumbleRow:'运球掉球',
+    noData:'本周还没有数据',
+    confirmClear:'确定清空今天的记录吗？',
+    unit:'次'
+  },
+  en:{
+    trackTitle:"Today's Touch",
+    reset:'Reset',
+    shooting:'Shooting', layups:'Layups', dribble:'Dribble Fumbles',
+    made:'Made', miss:'Miss', fumbles:'Fumbles',
+    navLog:'Log', navStats:'Stats',
+    dashTitle:'Dashboard',
+    weekRate:'This Week',
+    segOverall:'Overall', segShots:'Shooting', segLayups:'Layups',
+    vsLast:'vs last week',
+    firstRecord:'First record this week · keep it up',
+    startPrompt:"Head to Log and start today's session",
+    trendTitle:'Accuracy Trend', trendSub:'Mon → Sun',
+    heatTitle:'Accuracy Heatmap', less:'Less', more:'More',
+    detailTitle:'Week Details',
+    totalAtt:'Total attempts', totalMade:'Total made',
+    shotFG:'Shooting FG', layupFG:'Layup FG',
+    fumbleRow:'Dribble fumbles',
+    noData:'No data this week yet',
+    confirmClear:"Clear today's records?",
+    unit:''
+  }
+};
+
+const WEEK_SHORT = { zh:['一','二','三','四','五','六','日'], en:['M','T','W','T','F','S','S'] };
+const WEEK_ZH    = ['周日','周一','周二','周三','周四','周五','周六'];
+const WEEK_EN    = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON_EN     = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ================= 数据层 ================= */
+let store = {};
+try{ store = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ store = {}; }
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} };
+
+const p2 = n => String(n).padStart(2,'0');
+const keyOf = d => d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
+const blank = () => ({shotsMade:0,shotsMissed:0,layupsMade:0,layupsMissed:0,dribble:0});
+const readDay = k => Object.assign(blank(), store[k] || {});
+const TODAY = keyOf(new Date());
+
+function mutate(field, delta){
+  if(!store[TODAY]) store[TODAY] = blank();
+  const e = store[TODAY];
+  e[field] = Math.max(0, (e[field] || 0) + delta);
+  save();
+  renderTrack(field);
+}
+
+/* ================= 日期文案 ================= */
+function todayLabelStr(){
+  const d = new Date();
+  if(lang === 'en') return `${MON_EN[d.getMonth()]} ${d.getDate()} · ${WEEK_EN[d.getDay()]}`;
+  return `${d.getMonth()+1}月${d.getDate()}日 · ${WEEK_ZH[d.getDay()]}`;
+}
+function weekRangeStr(a,b){
+  if(lang === 'en') return `${MON_EN[a.getMonth()]} ${a.getDate()} — ${MON_EN[b.getMonth()]} ${b.getDate()}`;
+  return `${a.getMonth()+1}.${p2(a.getDate())} — ${b.getMonth()+1}.${p2(b.getDate())}`;
+}
+
+/* ================= 记录页渲染 ================= */
+function renderTrack(bumpedField){
+  const e = store[TODAY] || blank();
+
+  document.querySelectorAll('.pad').forEach(pad => {
+    const f = pad.dataset.field;
+    const v = e[f] || 0;
+    const numEl = pad.querySelector('.pad-num');
+    if(numEl.textContent !== String(v)){
+      numEl.textContent = v;
+      if(bumpedField === f){
+        numEl.classList.remove('bump');
+        void numEl.offsetWidth;
+        numEl.classList.add('bump');
+      }
+    }
+    pad.querySelector('.pad-minus').style.display = v > 0 ? 'flex' : 'none';
+  });
+
+  const t = T[lang];
+  const sAtt = e.shotsMade + e.shotsMissed;
+  const lAtt = e.layupsMade + e.layupsMissed;
+
+  document.getElementById('rate-shots').innerHTML =
+    sAtt > 0 ? `<b>${(e.shotsMade/sAtt*100).toFixed(1)}%</b> · ${e.shotsMade}/${sAtt}` : '—';
+
+  document.getElementById('rate-layups').innerHTML =
+    lAtt > 0 ? `<b>${(e.layupsMade/lAtt*100).toFixed(1)}%</b> · ${e.layupsMade}/${lAtt}` : '—';
+
+  document.getElementById('rate-dribble').innerHTML =
+    e.dribble > 0 ? `<b>${e.dribble}</b>${lang==='zh' ? ' 次' : ''}` : '—';
+
+  document.getElementById('todayLabel').textContent = todayLabelStr();
+}
+
+/* ================= 周数据 ================= */
+function mondayOf(date){
+  const d = new Date(date);
+  const dow = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - dow);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function pctForEntry(e, m){
+  if(!e) return null;
+  const sAtt = (e.shotsMade||0) + (e.shotsMissed||0);
+  const lAtt = (e.layupsMade||0) + (e.layupsMissed||0);
+  if(m === 'shots')  return sAtt ? (e.shotsMade||0)/sAtt*100 : null;
+  if(m === 'layups') return lAtt ? (e.layupsMade||0)/lAtt*100 : null;
+  const att = sAtt + lAtt;
+  return att ? ((e.shotsMade||0)+(e.layupsMade||0))/att*100 : null;
+}
+
+function buildWeek(monday, m){
+  const days = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const k = keyOf(d);
+    const e = readDay(k);
+    const sAtt = e.shotsMade + e.shotsMissed;
+    const lAtt = e.layupsMade + e.layupsMissed;
+    let att, made;
+    if(m === 'shots'){ att = sAtt; made = e.shotsMade; }
+    else if(m === 'layups'){ att = lAtt; made = e.layupsMade; }
+    else { att = sAtt + lAtt; made = e.shotsMade + e.layupsMade; }
+    days.push({ date:d, key:k, att, made, pct: att ? made/att*100 : null });
+  }
+  return days;
+}
+
+function sumWeek(days, m){
+  let sAtt=0,sMade=0,lAtt=0,lMade=0,drib=0;
+  days.forEach(d => {
+    const e = readDay(d.key);
+    sAtt += e.shotsMade + e.shotsMissed; sMade += e.shotsMade;
+    lAtt += e.layupsMade + e.layupsMissed; lMade += e.layupsMade;
+    drib += e.dribble;
+  });
+  let att, made;
+  if(m === 'shots'){ att = sAtt; made = sMade; }
+  else if(m === 'layups'){ att = lAtt; made = lMade; }
+  else { att = sAtt + lAtt; made = sMade + lMade; }
+  return { att, made, pct: att ? made/att*100 : null, sAtt, sMade, lAtt, lMade, drib };
+}
+
+/* ================= 折线图 ================= */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const cs = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function renderChart(days){
+  const svg = document.getElementById('chart');
+  svg.innerHTML = '';
+
+  const W = 320, H = 158;
+  // 加大左侧 padL 给 Y 轴刻度留空间，同时防止数据点标签重叠
+  const padL = 34, padR = 16, padT = 26, padB = 26;
+  const iw = W - padL - padR;
+  const ih = H - padT - padB;
+
+  const yOf = v => padT + ih * (1 - Math.min(100, Math.max(0, v)) / 100);
+  const xOf = i => padL + iw * (i / 6);
+
+  const cGrid = cs('--chart-grid') || 'rgba(255,255,255,.07)';
+  const cTick = cs('--chart-tick') || 'rgba(255,255,255,.24)';
+  const cAxis = cs('--chart-axis') || 'rgba(255,255,255,.28)';
+  const cDot  = cs('--chart-dot')  || '#0A0B10';
+  const cSurface = cs('--surface') || '#13141B';
+
+  /* 网格 */
+  [0,50,100].forEach(v => {
+    const y = yOf(v);
+    const line = document.createElementNS(SVGNS,'line');
+    line.setAttribute('x1',padL); line.setAttribute('x2',W-padR);
+    line.setAttribute('y1',y);    line.setAttribute('y2',y);
+    line.setAttribute('stroke',cGrid);
+    line.setAttribute('stroke-width','1');
+    if(v !== 0) line.setAttribute('stroke-dasharray','3 5');
+    svg.appendChild(line);
+
+    const t = document.createElementNS(SVGNS,'text');
+    t.setAttribute('x',padL-10);
+    t.setAttribute('y',y+3.5);
+    t.setAttribute('text-anchor','end');
+    t.setAttribute('fill',cTick);
+    t.setAttribute('font-size','9');
+    t.setAttribute('font-weight','600');
+    t.textContent = v;
+    svg.appendChild(t);
+  });
+
+  /* X 轴 */
+  const labels = WEEK_SHORT[lang];
+  days.forEach((d,i) => {
+    const isToday = d.key === TODAY;
+    const t = document.createElementNS(SVGNS,'text');
+    t.setAttribute('x',xOf(i));
+    t.setAttribute('y',H-6);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-size','10');
+    t.setAttribute('font-weight', isToday ? '800' : '600');
+    t.setAttribute('fill', isToday ? '#FF9A62' : cAxis);
+    t.textContent = labels[i];
+    svg.appendChild(t);
+  });
+
+  const pts = [];
+  days.forEach((d,i) => {
+    if(d.pct === null) return;
+    pts.push({ x: xOf(i), y: yOf(d.pct), pct: d.pct, i });
+  });
+
+  if(pts.length === 0){
+    const t = document.createElementNS(SVGNS,'text');
+    t.setAttribute('x',W/2);
+    t.setAttribute('y',padT + ih/2 + 4);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('fill',cAxis);
+    t.setAttribute('font-size','11');
+    t.setAttribute('font-weight','600');
+    t.textContent = T[lang].noData;
+    svg.appendChild(t);
+    return;
+  }
+
+  function smooth(list){
+    if(list.length === 1) return `M ${list[0].x},${list[0].y}`;
+    let d = `M ${list[0].x},${list[0].y}`;
+    for(let i=0;i<list.length-1;i++){
+      const a = list[i], b = list[i+1];
+      const mx = (a.x + b.x) / 2;
+      d += ` C ${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
+    }
+    return d;
+  }
+
+  const pathD = smooth(pts);
+  const baseY = padT + ih;
+
+  const defs = document.createElementNS(SVGNS,'defs');
+  defs.innerHTML = `
+    <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF7A3D" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FF7A3D" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFB27A"/>
+      <stop offset="100%" stop-color="#FF6A28"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  `;
+  svg.appendChild(defs);
+
+  if(pts.length > 1){
+    const area = document.createElementNS(SVGNS,'path');
+    area.setAttribute('d', `${pathD} L ${pts[pts.length-1].x},${baseY} L ${pts[0].x},${baseY} Z`);
+    area.setAttribute('fill','url(#areaGrad)');
+    svg.appendChild(area);
+  }
+
+  const line = document.createElementNS(SVGNS,'path');
+  line.setAttribute('d',pathD);
+  line.setAttribute('fill','none');
+  line.setAttribute('stroke','url(#lineGrad)');
+  line.setAttribute('stroke-width','2.6');
+  line.setAttribute('stroke-linecap','round');
+  line.setAttribute('stroke-linejoin','round');
+  line.setAttribute('filter','url(#glow)');
+  svg.appendChild(line);
+
+  try{
+    const len = line.getTotalLength();
+    if(len && isFinite(len) && len > 0){
+      line.style.strokeDasharray = len;
+      line.style.strokeDashoffset = len;
+      line.getBoundingClientRect();
+      line.style.transition = 'stroke-dashoffset 1s cubic-bezier(.2,.8,.3,1)';
+      line.style.strokeDashoffset = '0';
+    }
+  }catch(e){}
+
+  pts.forEach((p, idx) => {
+    const isLast = idx === pts.length - 1;
+
+    if(isLast){
+      const halo = document.createElementNS(SVGNS,'circle');
+      halo.setAttribute('cx',p.x);
+      halo.setAttribute('cy',p.y);
+      halo.setAttribute('r','9');
+      halo.setAttribute('fill','rgba(255,122,61,.16)');
+      svg.appendChild(halo);
+    }
+
+    const c = document.createElementNS(SVGNS,'circle');
+    c.setAttribute('cx',p.x);
+    c.setAttribute('cy',p.y);
+    c.setAttribute('r', isLast ? '4.6' : '3.4');
+    c.setAttribute('fill',cDot);
+    c.setAttribute('stroke', isLast ? '#FFB27A' : '#FF7A3D');
+    c.setAttribute('stroke-width', isLast ? '2.4' : '2');
+    c.style.opacity = '0';
+    c.style.transition = `opacity .3s ${0.12 + idx*0.07}s`;
+    svg.appendChild(c);
+    requestAnimationFrame(() => { c.style.opacity = '1'; });
+
+    if(isLast){
+      const t = document.createElementNS(SVGNS,'text');
+      
+      // 智能位置处理：防止和Y轴或顶部重叠
+      let textX = p.x;
+      let textY = p.y - 14;
+      let textAnchor = 'middle';
+
+      // 如果点非常靠左（比如只有周一的数据），文字向右偏移
+      if (p.x < padL + 25) {
+        textX = p.x + 12;
+        textAnchor = 'start';
+      }
+      
+      // 如果点非常靠上（命中率>85%），文字放在点下方
+      if (p.y < padT + 30) {
+        textY = p.y + 20;
+      }
+
+      t.setAttribute('x', textX);
+      t.setAttribute('y', textY);
+      t.setAttribute('text-anchor', textAnchor);
+      t.setAttribute('fill','#FF9A62');
+      t.setAttribute('font-size','12');
+      t.setAttribute('font-weight','800');
+      
+      // 添加描边背景，让文字在任何网格线上都清晰可见
+      t.setAttribute('stroke', cSurface);
+      t.setAttribute('stroke-width', '3.5');
+      t.setAttribute('stroke-linejoin', 'round');
+      t.setAttribute('paint-order', 'stroke');
+
+      t.textContent = p.pct.toFixed(0) + '%';
+      svg.appendChild(t);
+    }
+  });
+}
+
+/* ================= 热力图 ================= */
+function heatColor(pct){
+  if(pct === null) return 'var(--heat-empty)';
+  const t = Math.min(1, Math.max(0, pct/100));
+  const alpha = 0.16 + t * 0.84;
+  return `rgba(255,122,61,${alpha.toFixed(3)})`;
+}
+
+function renderHeat(m){
+  const WEEKS = 8;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const thisMonday = mondayOf(now);
+  const start = new Date(thisMonday);
+  start.setDate(thisMonday.getDate() - (WEEKS-1)*7);
+
+  const grid = document.getElementById('heatGrid');
+  grid.innerHTML = '';
+
+  for(let w=0; w<WEEKS; w++){
+    const col = document.createElement('div');
+    col.className = 'heat-week';
+    for(let d=0; d<7; d++){
+      const dt = new Date(start);
+      dt.setDate(start.getDate() + w*7 + d);
+      const k = keyOf(dt);
+      const isFuture = dt.getTime() > now.getTime();
+
+      let pct = null;
+      if(store[k]) pct = pctForEntry(store[k], m);
+
+      const cell = document.createElement('div');
+      cell.className = 'heat-cell';
+      if(isFuture){
+        cell.style.background = 'transparent';
+      } else {
+        cell.style.background = heatColor(pct);
+        if(pct !== null){
+          cell.title = `${k} · ${pct.toFixed(0)}%`;
+          if(pct >= 70) cell.style.boxShadow = '0 0 9px rgba(255,122,61,.42)';
+        }
+      }
+      col.appendChild(cell);
+    }
+    grid.appendChild(col);
+  }
+
+  /* 左侧星期标签 */
+  const hl = document.getElementById('heatLabels');
+  const wk = WEEK_SHORT[lang];
+  hl.innerHTML = wk.map(x => `<span>${x}</span>`).join('');
+
+  /* 图例 */
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  const t = T[lang];
+  const mk = txt => {
+    const s = document.createElement('span');
+    s.textContent = txt;
+    s.style.cssText = 'font-size:10px;color:var(--muted);font-weight:600';
+    return s;
+  };
+  legend.appendChild(mk(t.less));
+  [0.16,0.4,0.62,0.84,1].forEach(a => {
+    const i = document.createElement('i');
+    i.style.background = `rgba(255,122,61,${a})`;
+    legend.appendChild(i);
+  });
+  legend.appendChild(mk(t.more));
+}
+
+/* ================= 统计页整体 ================= */
+function renderStats(){
+  const t = T[lang];
+  const thisMon = mondayOf(new Date());
+  const lastMon = new Date(thisMon); lastMon.setDate(thisMon.getDate() - 7);
+
+  const thisDays = buildWeek(thisMon, metric);
+  const lastDays = buildWeek(lastMon, metric);
+  const cur  = sumWeek(thisDays, metric);
+  const prev = sumWeek(lastDays, metric);
+
+  const end = new Date(thisMon); end.setDate(thisMon.getDate() + 6);
+  document.getElementById('weekRange').textContent = weekRangeStr(thisMon, end);
+
+  /* 大数字 */
+  const pctEl  = document.getElementById('weekPct');
+  const unitEl = document.getElementById('weekUnit');
+  if(cur.pct === null){
+    pctEl.textContent = '—';
+    unitEl.style.display = 'none';
+  } else {
+    pctEl.textContent = cur.pct.toFixed(1);
+    unitEl.style.display = '';
+  }
+
+  /* 涨跌 */
+  const diffEl = document.getElementById('weekDiff');
+  diffEl.innerHTML = '';
+  const note = txt => {
+    const s = document.createElement('span');
+    s.className = 'diff-note';
+    s.textContent = txt;
+    return s;
+  };
+  if(cur.pct !== null && prev.pct !== null){
+    const diff = cur.pct - prev.pct;
+    const cls = Math.abs(diff) < 0.05 ? 'flat' : (diff > 0 ? 'up' : 'down');
+    const arrow = cls === 'up' ? '↑' : cls === 'down' ? '↓' : '→';
+    const s = document.createElement('span');
+    s.className = 'trend ' + cls;
+    s.textContent = `${arrow} ${Math.abs(diff).toFixed(1)}%`;
+    diffEl.appendChild(s);
+    diffEl.appendChild(note(t.vsLast));
+  } else if(cur.pct !== null){
+    diffEl.appendChild(note(t.firstRecord));
+  } else {
+    diffEl.appendChild(note(t.startPrompt));
+  }
+
+  renderChart(thisDays);
+  renderHeat(metric);
+
+  /* 明细 */
+  const cnt = n => lang === 'zh' ? `${n} 次` : `${n}`;
+  const sRate = cur.sAtt ? (cur.sMade / cur.sAtt * 100).toFixed(1) + '%' : '—';
+  const lRate = cur.lAtt ? (cur.lMade / cur.lAtt * 100).toFixed(1) + '%' : '—';
+  const sub = (a,b) => `<span style="color:var(--muted);font-size:11.5px;font-weight:600">(${a}/${b})</span>`;
+
+  const items = [
+    { label: t.totalAtt,  value: cnt(cur.att) },
+    { label: t.totalMade, value: cnt(cur.made), hl:true },
+    { label: t.shotFG,    value: `${sRate} ${sub(cur.sMade, cur.sAtt)}`, hl:true, html:true },
+    { label: t.layupFG,   value: `${lRate} ${sub(cur.lMade, cur.lAtt)}`, hl:true, html:true },
+    { label: t.fumbleRow, value: cnt(cur.drib) }
+  ];
+
+  document.getElementById('detailRows').innerHTML = items.map(it =>
+    `<div class="row"><span>${it.label}</span><b class="${it.hl ? 'hl' : ''}">${it.value}</b></div>`
+  ).join('');
+}
+
+/* ================= 语言 / 主题 ================= */
+function applyLang(){
+  const t = T[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if(t[k] !== undefined) el.textContent = t[k];
+  });
+  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中';
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  renderTrack();
+  renderStats();
+}
+
+function applyThemeIcon(){
+  document.getElementById('themeBtn').textContent =
+    document.documentElement.classList.contains('light') ? '☾' : '☀';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content',
+    document.documentElement.classList.contains('light') ? '#F5F5F7' : '#0A0B10');
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', function(e){
+  const minus = e.target.closest('[data-minus]');
+  if(minus){
+    e.stopPropagation();
+    mutate(minus.dataset.minus, -1);
+    if(navigator.vibrate) navigator.vibrate(6);
+    return;
+  }
+  const pad = e.target.closest('.pad');
+  if(pad){
+    mutate(pad.dataset.field, 1);
+    if(navigator.vibrate) navigator.vibrate(11);
+  }
+});
+
+/* 导航 */
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.tab;
+    document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === id));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+    if(id === 'page-stats') renderStats();
+  });
+});
+
+/* 命中率切换 */
+document.getElementById('segRate').addEventListener('click', e => {
+  const b = e.target.closest('.seg-btn');
+  if(!b || b.classList.contains('active')) return;
+  metric = b.dataset.metric;
+  document.querySelectorAll('#segRate .seg-btn').forEach(x =>
+    x.classList.toggle('active', x === b));
+  renderStats();
+});
+
+/* 重置 */
+document.getElementById('resetBtn').addEventListener('click', () => {
+  const e = store[TODAY];
+  const hasAny = e && FIELDS.some(f => (e[f] || 0) > 0);
+  if(!hasAny) return;
+  if(confirm(T[lang].confirmClear)){
+    delete store[TODAY];
+    save();
+    renderTrack();
+  }
+});
+
+/* 语言切换 */
+document.getElementById('langBtn').addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('hoops_lang', lang);
+  applyLang();
+});
+
+/* 主题切换 */
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const isLight = document.documentElement.classList.toggle('light');
+  theme = isLight ? 'light' : 'dark';
+  localStorage.setItem('hoops_theme', theme);
+  applyThemeIcon();
+  renderStats();   // 重绘图表（SVG 内颜色随主题变化）
+});
+
+/* ================= 启动 ================= */
+applyThemeIcon();
+applyLang();
+
+/* 跨天自动刷新 */
+let lastDay = TODAY;
+setInterval(() => {
+  const now = keyOf(new Date());
+  if(now !== lastDay){ lastDay = now; location.reload(); }
+}, 60000);
+
+/* 注册 PWA Service Worker */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+})();
+</script>
+</body>
+</html>
